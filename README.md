@@ -1,0 +1,62 @@
+# IFC Viewer — v0.1.0
+
+Visualiseur BIM / IFC autonome dans le navigateur. Première version : ouverture de maquettes locales et navigation 3D.
+
+## Démarrage
+
+### GitHub Pages
+
+Dans **Settings → Pages**, choisir **Deploy from a branch**, puis **main** et **/ (root)**. Enregistrer. Après le déploiement, ouvrir https://lmguen26.github.io/ifc_viewer/.
+
+### Windows — local
+
+Cloner le dépôt, puis double-cliquer sur `launch.bat` (Python 3 requis). Autrement :
+
+```powershell
+git clone https://github.com/lmguen26/ifc_viewer.git
+cd ifc_viewer
+python -m http.server 8080 --bind 127.0.0.1
+```
+
+Ouvrir http://127.0.0.1:8080. Ne pas ouvrir index.html directement avec file://.
+
+## Fonctionnalités
+
+- Ouverture locale d'un fichier .ifc ou glisser-déposer.
+- Construction de la géométrie à partir de Web-IFC (WebAssembly).
+- Navigation orbitale, zoom, déplacement, vues 3D / dessus / face / droite, cadrage et plein écran.
+- Couleurs, transparence, grille, axes et mode filaire.
+- Nom, taille, schéma IFC, nombre d'identifiants géométriques distincts et triangles.
+- Scène synthétique de démonstration, indépendante du parseur IFC.
+- Libération des ressources lors du changement de maquette.
+
+## Architecture
+
+| Fichier | Rôle |
+| --- | --- |
+| index.html | Interface et import map |
+| styles.css | Interface responsive |
+| viewer.js | Rendu, caméra, import et gestion des maquettes |
+| launch.bat | Serveur HTTP local Windows |
+| samples/wall.ifc | Petit modèle IFC4 de test |
+
+Dépendances épinglées : Three.js 0.170.0, Web-IFC 0.0.68 (via jsDelivr). Aucun serveur d'application ni installation npm. Le fichier IFC sélectionné n'est pas envoyé au réseau par le code de l'application. Une connexion Internet est toutefois nécessaire au chargement des bibliothèques ; un hébergement interne des dépendances est recommandé pour un usage professionnel sensible. Le dépôt est public : ne pas committer de maquettes confidentielles.
+
+## Qualification manuelle
+
+1. Ouvrir la page dans Edge ou Chrome avec WebGL2.
+2. Cliquer sur Scène de démonstration : vérifier le rendu du bâtiment synthétique.
+3. Vérifier rotation, déplacement, zoom, cadrage, vues et mode filaire.
+4. Télécharger samples/wall.ifc depuis le dépôt et l'ouvrir : vérifier un mur rectangulaire et le schéma IFC4.
+5. Ouvrir un véritable IFC2x3 puis IFC4 provenant d'un export Revit non confidentiel.
+6. Remplacer et fermer les maquettes ; vérifier les erreurs avec un fichier vide ou invalide.
+7. Vérifier dans les outils développeur (Network) qu'aucune maquette locale n'est téléversée.
+
+## Limites
+
+Version initiale non qualifiée sur de véritables maquettes Revit. Le support IFC2x3 / IFC4 / IFC4x3 dépend des entités et représentations prises en charge par Web-IFC. Le traitement de la géométrie se fait sur le fil principal et peut bloquer temporairement l'interface ; les très grandes maquettes ne sont pas encore optimisées. Les coordonnées sont recentrées pour le rendu. Pas de fédération, de sélection, d'arbre spatial ni de lecture des Property Sets dans cette version. Les vues prédéfinies utilisent une caméra perspective.
+
+## Suite
+
+- 0.2 : arborescence projet / site / bâtiment / étage / espace.
+- 0.3 : sélection des éléments et propriétés IFC.
