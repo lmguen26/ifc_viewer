@@ -13,7 +13,7 @@ if not errorlevel 1 (
   )
   set "PY=python"
 )
-echo IFC Viewer v0.1.0 - http://127.0.0.1:8080
+echo IFC Viewer v0.2.0 - http://127.0.0.1:8080
 echo Laissez cette fenetre ouverte. Ctrl+C pour arreter.
 echo Ouvrez cette adresse dans Edge ou Chrome.
 %PY% -m http.server 8080 --bind 127.0.0.1
