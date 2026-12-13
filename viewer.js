@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
+import { extractSpatial, demoSpatial, renderSpatial } from './spatial.js?v=0.2.0';
+
 const $ = id => document.getElementById(id);
 const host = $('canvas'), viewport = $('viewport');
 const scene = new THREE.Scene();
@@ -26,7 +28,7 @@ scene.add(fill);
 const grid = new THREE.GridHelper(20, 20, 0x8192a5, 0xc6d0dc);
 const axes = new THREE.AxesHelper(3);
 scene.add(grid, axes);
-let model = null, bounds = null, busy = false, apiPromise = null;
+let model = null, bounds = null, fullBounds = null, busy = false, apiPromise = null, resetTreeSelection = null;
 const number = n => new Intl.NumberFormat('fr-CA').format(n);
 function status(message, error=false){
   $('status').textContent = message;
@@ -66,9 +68,58 @@ function setBusy(value, message='Chargement…'){
   $('demo').disabled = value;
   $('clear').disabled = value || !model;
 }
+function resetSpatial(){
+  $('spatial-tree').replaceChildren();
+  $('spatial-summary').textContent='Ouvrez une maquette.';
+  $('spatial-selection').textContent='Aucune sélection';
+  $('show-all').disabled=true;
+  resetTreeSelection=null;
+}
+function visibleStats(){
+  const ids=new Set();let triangles=0;
+  model?.traverse(o=>{if(o.isMesh&&o.visible){ids.add(o.userData.expressID);triangles+=o.geometry.index.count/3;}});
+  $('objects').textContent=number(ids.size);$('triangles').textContent=number(triangles);
+}
+function selectSpatial(node){
+  if(!model||busy)return false;
+  if(!node.ids.size){
+    $('spatial-selection').textContent=node.name+' : aucune géométrie rattachée.';
+    return false;
+  }
+  const box=new THREE.Box3();
+  model.updateMatrixWorld(true);
+  model.traverse(o=>{
+    if(!o.isMesh)return;
+    o.visible=node.ids.has(o.userData.expressID);
+    if(o.visible){
+      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+      box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+    }
+  });
+  if(!box.isEmpty()){bounds=box;fit();}
+  visibleStats();
+  $('spatial-selection').textContent=node.type+' : '+node.name+' · '+number(node.ids.size)+' objets';
+  return true;
+}
+function showAll(){
+  if(!model||busy)return;
+  model.traverse(o=>{if(o.isMesh)o.visible=true;});
+  bounds=fullBounds;visibleStats();resetTreeSelection?.();
+  $('spatial-selection').textContent='Maquette complète';fit();
+}
+function installSpatial(data){
+  resetSpatial();
+  resetTreeSelection=renderSpatial($('spatial-tree'),data,selectSpatial);
+  let count=0;const visit=n=>{if(n.id!=='unassigned')count++;n.children.forEach(visit);};data.tree.forEach(visit);
+  $('spatial-summary').textContent=number(count)+' nœuds spatiaux'+(data.warnings.length?' · '+number(data.warnings.length)+' avertissements':'');
+  $('spatial-summary').title=data.warnings.join('\n');
+  $('spatial-selection').textContent='Maquette complète';
+  $('show-all').disabled=false;
+}
+$('show-all').addEventListener('click',showAll);
 function clear(){
   dispose(model);
-  model=null; bounds=null;
+  model=null; bounds=null; fullBounds=null; resetSpatial();
   showInfo();
   $('welcome').hidden=false;
   $('clear').disabled=true;
@@ -114,7 +165,7 @@ function install(group,info){
   if(box.isEmpty() || ![...box.min.toArray(),...box.max.toArray()].every(Number.isFinite)) throw new Error('Aucune géométrie 3D valide.');
   dispose(model);
   model=group;
-  bounds=box;
+  bounds=box; fullBounds=box;
   scene.add(group);
   const size=box.getSize(new THREE.Vector3());
   const span=Math.max(size.x,size.z,size.y,0.01);
@@ -201,8 +252,14 @@ async function loadFile(file){
       }
     });
     if(!group.children.length) throw new Error('Aucun objet 3D pris en charge dans ce fichier.');
+    $('loadtext').textContent='Extraction de la structure spatiale…';
+    await nextPaint();
+    let spatial;
+    try{spatial=await extractSpatial(api,id,ids);}
+    catch(e){console.warn(e);spatial={tree:[{id:'unassigned',name:'Maquette complète',type:'Structure indisponible',ids:new Set(ids),children:[]}],warnings:[String(e)]};}
     install(group,{name:file.name,schema,size:number(Math.round(file.size/1024))+' Kio',objects:number(ids.size),triangles:number(triangles)});
     group=null;
+    installSpatial(spatial);
     status('Maquette chargée : '+number(ids.size)+' objets. Les données restent locales.');
   }catch(error){
     dispose(group);
@@ -216,15 +273,17 @@ async function loadFile(file){
 function demo(){
   if(busy) return;
   const g=new THREE.Group();
-  let triangles=0;
+  let triangles=0, nextId=1, floor=0;
+  const floors=[[],[],[]];
   function box(w,h,d,x,y,z,color){
     const geo=new THREE.BoxGeometry(w,h,d);
     const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.85}));
-    mesh.position.set(x,y,z);g.add(mesh);
+    mesh.position.set(x,y,z);mesh.userData.expressID=nextId++;floors[floor].push(mesh.userData.expressID);g.add(mesh);
     triangles+=geo.index.count/3;
   }
   box(12,.3,8,0,.15,0,0xa6b2be);
   for(let i=0;i<3;i++){
+    floor=i;
     const y=.3+i*3;
     box(12,.2,8,0,y+3,0,0x9baaba);
     for(const x of [-5.7,0,5.7]) for(const z of [-3.7,3.7])
@@ -233,7 +292,8 @@ function demo(){
     box(11.4,2.8,.2,0,y+1.5,-3.8,0xe1e5e9);
   }
   install(g,{name:'Bâtiment synthétique (non IFC)',schema:'Démonstration 3D',objects:number(g.children.length),triangles:number(triangles)});
-  status('Scène synthétique : valide la navigation, pas la lecture IFC.');
+  installSpatial(demoSpatial(g.children.map(m=>m.userData.expressID),floors));
+  status('Scène synthétique : valide la navigation et l’arborescence, pas la lecture IFC.');
 }
 $('file').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';loadFile(file);});
 $('open').tabIndex=0;
