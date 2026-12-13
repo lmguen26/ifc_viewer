@@ -1,6 +1,6 @@
-# IFC Viewer — v0.1.0
+# IFC Viewer — v0.2.0
 
-Visualiseur BIM / IFC autonome dans le navigateur. Première version : ouverture de maquettes locales et navigation 3D.
+Visualiseur BIM / IFC autonome dans le navigateur. Version 0.2 : ouverture de maquettes locales, navigation 3D et structure spatiale.
 
 ## Démarrage
 
@@ -30,6 +30,15 @@ Ouvrir http://127.0.0.1:8080. Ne pas ouvrir index.html directement avec file://.
 - Scène synthétique de démonstration, indépendante du parseur IFC.
 - Libération des ressources lors du changement de maquette.
 
+## Nouveautés 0.2.0
+
+- Arborescence projet, site, bâtiment, étage, espace et zones IFC, selon les entités disponibles.
+- Relations explicites IFCRELAGGREGATES, IFCRELNESTS et IFCRELCONTAINEDINSPATIALSTRUCTURE, y compris les assemblages intermédiaires pour le rattachement des géométries.
+- Sélection d'un nœud : isolation de ses géométries descendantes et cadrage automatique.
+- Restauration de la maquette complète, statistiques visibles et catégorie des objets hors structure.
+- Scène synthétique à trois étages pour essayer la navigation sans fichier IFC.
+- Les espaces sans géométrie ou contenu explicitement rattaché restent visibles dans l'arbre, mais ne permettent pas d'isolation. Pas d'association par proximité ni par limites de pièces.
+
 ## Architecture
 
 | Fichier | Rôle |
@@ -37,6 +46,7 @@ Ouvrir http://127.0.0.1:8080. Ne pas ouvrir index.html directement avec file://.
 | index.html | Interface et import map |
 | styles.css | Interface responsive |
 | viewer.js | Rendu, caméra, import et gestion des maquettes |
+| spatial.js | Extraction des relations IFC et rendu de l’arborescence |
 | launch.bat | Serveur HTTP local Windows |
 | samples/wall.ifc | Petit modèle IFC4 de test |
 
@@ -45,18 +55,17 @@ Dépendances épinglées : Three.js 0.170.0, Web-IFC 0.0.68 (via jsDelivr). Aucu
 ## Qualification manuelle
 
 1. Ouvrir la page dans Edge ou Chrome avec WebGL2.
-2. Cliquer sur Scène de démonstration : vérifier le rendu du bâtiment synthétique.
+2. Cliquer sur Scène de démonstration : vérifier le rendu du bâtiment synthétique et isoler chacun des trois étages.
 3. Vérifier rotation, déplacement, zoom, cadrage, vues et mode filaire.
-4. Télécharger samples/wall.ifc depuis le dépôt et l'ouvrir : vérifier un mur rectangulaire et le schéma IFC4.
+4. Télécharger samples/wall.ifc depuis le dépôt et l'ouvrir : vérifier un mur rectangulaire, le schéma IFC4 et l’arbre Projet > Site > Building > Ground Floor. Sélectionner l’étage, puis restaurer la maquette.
 5. Ouvrir un véritable IFC2x3 puis IFC4 provenant d'un export Revit non confidentiel.
 6. Remplacer et fermer les maquettes ; vérifier les erreurs avec un fichier vide ou invalide.
 7. Vérifier dans les outils développeur (Network) qu'aucune maquette locale n'est téléversée.
 
 ## Limites
 
-Version initiale non qualifiée sur de véritables maquettes Revit. Le support IFC2x3 / IFC4 / IFC4x3 dépend des entités et représentations prises en charge par Web-IFC. Le traitement de la géométrie se fait sur le fil principal et peut bloquer temporairement l'interface ; les très grandes maquettes ne sont pas encore optimisées. Les coordonnées sont recentrées pour le rendu. Pas de fédération, de sélection, d'arbre spatial ni de lecture des Property Sets dans cette version. Les vues prédéfinies utilisent une caméra perspective.
+Version 0.2.0 non qualifiée sur de véritables maquettes Revit. Le support IFC2x3 / IFC4 / IFC4x3 dépend des entités et représentations prises en charge par Web-IFC. Le traitement de la géométrie se fait sur le fil principal et peut bloquer temporairement l'interface ; les très grandes maquettes ne sont pas encore optimisées. Les coordonnées sont recentrées pour le rendu. Pas de fédération, de sélection individuelle ni de lecture des Property Sets dans cette version. Les vues prédéfinies utilisent une caméra perspective.
 
 ## Suite
 
-- 0.2 : arborescence projet / site / bâtiment / étage / espace.
 - 0.3 : sélection des éléments et propriétés IFC.
