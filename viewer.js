@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 import { extractSpatial, demoSpatial, renderSpatial } from './spatial.js?v=0.2.0';
 
+import { createInspector, renderInspector } from './inspector.js?v=0.3.0';
 const $ = id => document.getElementById(id);
 const host = $('canvas'), viewport = $('viewport');
 const scene = new THREE.Scene();
@@ -29,6 +30,54 @@ const grid = new THREE.GridHelper(20, 20, 0x8192a5, 0xc6d0dc);
 const axes = new THREE.AxesHelper(3);
 scene.add(grid, axes);
 let model = null, bounds = null, fullBounds = null, busy = false, apiPromise = null, resetTreeSelection = null;
+let activeIfc=null, inspector=null, selectedId=null;
+const highlighted=new Map();
+const highlightMaterial=new THREE.MeshStandardMaterial({color:0xf59e0b,emissive:0x784400,emissiveIntensity:.35,side:THREE.DoubleSide});
+function deselect(){
+  for(const [mesh,material] of highlighted)mesh.material=material;
+  highlighted.clear();selectedId=null;
+  renderInspector($('inspector-content'),null);
+  $('clear-selection').disabled=true;
+  $('copy-guid').disabled=true;
+  $('copy-guid').dataset.guid='';
+}
+function closeIfc(){
+  deselect();
+  inspector=null;
+  if(activeIfc){try{activeIfc.api.CloseModel(activeIfc.id);}catch(e){console.warn(e);}activeIfc=null;}
+}
+function inspectObject(id,highlight=true){
+  deselect();selectedId=id;
+  if(highlight)model?.traverse(o=>{if(o.isMesh&&o.visible&&o.userData.expressID===id){highlighted.set(o,o.material);o.material=highlightMaterial;}});
+  highlightMaterial.wireframe=$('wire').checked;
+  let data;
+  try{
+    if(inspector&&Number.isInteger(id)&&id>0)data=inspector.read(id);
+    else if(!activeIfc)data={id,name:'Objet synthétique '+id,kind:'Démonstration (non IFC)',guid:'—',attributes:[],typeInfo:[],definitions:[],errors:[]};
+    else throw new Error('Inspecteur IFC indisponible.');
+    renderInspector($('inspector-content'),data);
+    $('clear-selection').disabled=false;
+    if(data.guid&&data.guid!=='—'){$('copy-guid').disabled=false;$('copy-guid').dataset.guid=data.guid;}
+  }catch(e){$('inspector-content').textContent='Lecture impossible : '+e.message;$('clear-selection').disabled=false;}
+}
+const raycaster=new THREE.Raycaster(), pointer=new THREE.Vector2(), down=new Map();
+let multiGesture=false;
+renderer.domElement.addEventListener('pointerdown',e=>{if(down.size)multiGesture=true;else multiGesture=false;down.set(e.pointerId,{x:e.clientX,y:e.clientY,button:e.button,moved:false});});
+renderer.domElement.addEventListener('pointermove',e=>{const p=down.get(e.pointerId);if(p&&Math.hypot(e.clientX-p.x,e.clientY-p.y)>5)p.moved=true;});
+renderer.domElement.addEventListener('pointercancel',e=>down.delete(e.pointerId));
+renderer.domElement.addEventListener('pointerleave',e=>down.delete(e.pointerId));
+renderer.domElement.addEventListener('pointerup',e=>{
+  const p=down.get(e.pointerId);down.delete(e.pointerId);
+  if(!p||multiGesture||p.moved||p.button!==0||busy||!model||Math.hypot(e.clientX-p.x,e.clientY-p.y)>5)return;
+  const rect=renderer.domElement.getBoundingClientRect();
+  pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);
+  model.updateMatrixWorld(true);camera.updateMatrixWorld(true);raycaster.setFromCamera(pointer,camera);
+  const hit=raycaster.intersectObjects(model.children,true).find(h=>h.object.isMesh&&h.object.visible);
+  if(hit)inspectObject(hit.object.userData.expressID);else deselect();
+});
+$('clear-selection').addEventListener('click',deselect);
+$('copy-guid').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('copy-guid').dataset.guid);status('GUID copié.');}catch(e){status('Copie indisponible : '+e.message,true);}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')deselect();});
 const number = n => new Intl.NumberFormat('fr-CA').format(n);
 function status(message, error=false){
   $('status').textContent = message;
@@ -82,7 +131,9 @@ function visibleStats(){
 }
 function selectSpatial(node){
   if(!model||busy)return false;
+  deselect();
   if(!node.ids.size){
+    if(Number.isInteger(node.id))inspectObject(node.id,false);
     $('spatial-selection').textContent=node.name+' : aucune géométrie rattachée.';
     return false;
   }
@@ -99,10 +150,12 @@ function selectSpatial(node){
   if(!box.isEmpty()){bounds=box;fit();}
   visibleStats();
   $('spatial-selection').textContent=node.type+' : '+node.name+' · '+number(node.ids.size)+' objets';
+  if(Number.isInteger(node.id))inspectObject(node.id,false);
   return true;
 }
 function showAll(){
   if(!model||busy)return;
+  deselect();
   model.traverse(o=>{if(o.isMesh)o.visible=true;});
   bounds=fullBounds;visibleStats();resetTreeSelection?.();
   $('spatial-selection').textContent='Maquette complète';fit();
@@ -118,6 +171,7 @@ function installSpatial(data){
 }
 $('show-all').addEventListener('click',showAll);
 function clear(){
+  closeIfc();
   dispose(model);
   model=null; bounds=null; fullBounds=null; resetSpatial();
   showInfo();
@@ -159,10 +213,12 @@ function fit(view){
 function wire(){
   if(!model) return;
   model.traverse(o=>{if(o.isMesh) o.material.wireframe=$('wire').checked;});
+  for(const m of highlighted.values())m.wireframe=$('wire').checked;
 }
 function install(group,info){
   const box=new THREE.Box3().setFromObject(group);
   if(box.isEmpty() || ![...box.min.toArray(),...box.max.toArray()].every(Number.isFinite)) throw new Error('Aucune géométrie 3D valide.');
+  closeIfc();
   dispose(model);
   model=group;
   bounds=box; fullBounds=box;
@@ -257,8 +313,13 @@ async function loadFile(file){
     let spatial;
     try{spatial=await extractSpatial(api,id,ids);}
     catch(e){console.warn(e);spatial={tree:[{id:'unassigned',name:'Maquette complète',type:'Structure indisponible',ids:new Set(ids),children:[]}],warnings:[String(e)]};}
+    $('loadtext').textContent='Indexation des propriétés IFC…';
+    await nextPaint();
+    let nextInspector=null;
+    try{nextInspector=await createInspector(api,id);}catch(e){console.warn(e);}
     install(group,{name:file.name,schema,size:number(Math.round(file.size/1024))+' Kio',objects:number(ids.size),triangles:number(triangles)});
     group=null;
+    activeIfc={api,id};inspector=nextInspector;id=-1;
     installSpatial(spatial);
     status('Maquette chargée : '+number(ids.size)+' objets. Les données restent locales.');
   }catch(error){
@@ -293,7 +354,7 @@ function demo(){
   }
   install(g,{name:'Bâtiment synthétique (non IFC)',schema:'Démonstration 3D',objects:number(g.children.length),triangles:number(triangles)});
   installSpatial(demoSpatial(g.children.map(m=>m.userData.expressID),floors));
-  status('Scène synthétique : valide la navigation et l’arborescence, pas la lecture IFC.');
+  status('Scène synthétique : teste la navigation, l’arbre et la sélection, pas les propriétés IFC.');
 }
 $('file').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';loadFile(file);});
 $('open').tabIndex=0;
@@ -316,3 +377,5 @@ viewport.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropE
 viewport.addEventListener('dragleave',e=>{e.preventDefault();dragDepth=Math.max(0,dragDepth-1);if(!dragDepth)$('drop').hidden=true;});
 viewport.addEventListener('drop',e=>{e.preventDefault();dragDepth=0;$('drop').hidden=true;if(!busy)loadFile(e.dataTransfer.files[0]);});
 status('Prêt à ouvrir un fichier IFC.');
+
+renderInspector($('inspector-content'),null);
