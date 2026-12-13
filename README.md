@@ -1,6 +1,6 @@
-# IFC Viewer — v0.2.0
+# IFC Viewer — v0.3.0
 
-Visualiseur BIM / IFC autonome dans le navigateur. Version 0.2 : ouverture de maquettes locales, navigation 3D et structure spatiale.
+Visualiseur BIM / IFC autonome dans le navigateur. Version 0.3 : ouverture de maquettes locales, navigation 3D et structure spatiale.
 
 ## Démarrage
 
@@ -39,6 +39,16 @@ Ouvrir http://127.0.0.1:8080. Ne pas ouvrir index.html directement avec file://.
 - Scène synthétique à trois étages pour essayer la navigation sans fichier IFC.
 - Les espaces sans géométrie ou contenu explicitement rattaché restent visibles dans l'arbre, mais ne permettent pas d'isolation. Pas d'association par proximité ni par limites de pièces.
 
+## Nouveautés 0.3.0
+
+- Clic sur un composant dans la vue 3D : surbrillance de toutes ses géométries, lecture de son Express ID et GlobalId.
+- Inspecteur des attributs IFC, types associés, Property Sets et quantités déclarées.
+- Distinction des jeux de propriétés d'occurrence et de type ; aucune fusion implicite.
+- Inspection des nœuds spatiaux, même sans géométrie.
+- Copie du GUID, désélection par bouton, clic dans le vide ou Échap.
+- Le modèle Web-IFC reste ouvert en mémoire pour la lecture à la demande. Il est fermé au remplacement ou à la fermeture de la maquette.
+- Les unités explicites simples sont affichées quand disponibles ; aucune conversion ou déduction automatique des unités du projet.
+
 ## Architecture
 
 | Fichier | Rôle |
@@ -46,6 +56,7 @@ Ouvrir http://127.0.0.1:8080. Ne pas ouvrir index.html directement avec file://.
 | index.html | Interface et import map |
 | styles.css | Interface responsive |
 | viewer.js | Rendu, caméra, import et gestion des maquettes |
+| inspector.js | Index des relations de propriétés et inspection des entités |
 | spatial.js | Extraction des relations IFC et rendu de l’arborescence |
 | launch.bat | Serveur HTTP local Windows |
 | samples/wall.ifc | Petit modèle IFC4 de test |
@@ -62,10 +73,17 @@ Dépendances épinglées : Three.js 0.170.0, Web-IFC 0.0.68 (via jsDelivr). Aucu
 6. Remplacer et fermer les maquettes ; vérifier les erreurs avec un fichier vide ou invalide.
 7. Vérifier dans les outils développeur (Network) qu'aucune maquette locale n'est téléversée.
 
+## Qualification complémentaire 0.3
+
+- Dans la démo, cliquer sur une colonne et vérifier la surbrillance ; changer d’étage puis restaurer la maquette.
+- Dans samples/wall.ifc, sélectionner le mur #24 et vérifier sa classe, son GUID et ses attributs.
+- Avec un export Revit contenant des Psets et quantités, comparer les valeurs d’occurrence et de type avec un visualiseur de référence.
+- Fermer la maquette, en ouvrir une autre et vérifier l’absence de données de l’ancien fichier.
+
 ## Limites
 
-Version 0.2.0 non qualifiée sur de véritables maquettes Revit. Le support IFC2x3 / IFC4 / IFC4x3 dépend des entités et représentations prises en charge par Web-IFC. Le traitement de la géométrie se fait sur le fil principal et peut bloquer temporairement l'interface ; les très grandes maquettes ne sont pas encore optimisées. Les coordonnées sont recentrées pour le rendu. Pas de fédération, de sélection individuelle ni de lecture des Property Sets dans cette version. Les vues prédéfinies utilisent une caméra perspective.
+Version 0.3.0 non qualifiée sur de véritables maquettes Revit. Le support IFC2x3 / IFC4 / IFC4x3 dépend des entités et représentations prises en charge par Web-IFC. Le traitement de la géométrie se fait sur le fil principal et peut bloquer temporairement l'interface ; les très grandes maquettes ne sont pas encore optimisées. Les coordonnées sont recentrées pour le rendu. Pas de fédération, de mesures, de coupes ni de validation des Property Sets dans cette version. Les vues prédéfinies utilisent une caméra perspective.
 
 ## Suite
 
-- 0.3 : sélection des éléments et propriétés IFC.
+- 0.4 : mesures, coupes, filtres et classification.
