@@ -1,6 +1,6 @@
-# IFC Viewer — v0.3.0
+# IFC Viewer — v0.4.0
 
-Visualiseur BIM / IFC autonome dans le navigateur. Version 0.3 : ouverture de maquettes locales, navigation 3D et structure spatiale.
+Visualiseur BIM / IFC autonome dans le navigateur. Version 0.4 : ouverture de maquettes locales, navigation 3D et structure spatiale.
 
 ## Démarrage
 
@@ -49,6 +49,16 @@ Ouvrir http://127.0.0.1:8080. Ne pas ouvrir index.html directement avec file://.
 - Le modèle Web-IFC reste ouvert en mémoire pour la lecture à la demande. Il est fermé au remplacement ou à la fermeture de la maquette.
 - Les unités explicites simples sont affichées quand disponibles ; aucune conversion ou déduction automatique des unités du projet.
 
+## Nouveautés 0.4.0
+
+- Filtre par classe IFC, combiné avec la sélection spatiale.
+- Isolation de l'objet sélectionné ; retour à la maquette complète.
+- Opacité globale relative à l'opacité originale des matériaux.
+- Plan de coupe unique X/Y/Z, position relative aux limites de la maquette et inversion.
+- Mesure 3D entre deux points cliqués sur des surfaces visibles ; marqueurs et segment.
+- Les mesures utilisent les coordonnées géométriques du moteur Web-IFC (supposées en mètres), sans accrochage aux sommets ni validation métrologique.
+- Coupe visuelle sans bouchons de section ; pas de calcul de surface de coupe.
+
 ## Architecture
 
 | Fichier | Rôle |
@@ -56,6 +66,7 @@ Ouvrir http://127.0.0.1:8080. Ne pas ouvrir index.html directement avec file://.
 | index.html | Interface et import map |
 | styles.css | Interface responsive |
 | viewer.js | Rendu, caméra, import et gestion des maquettes |
+| analysis-tools.js | Filtres, isolation, opacité, coupe et mesures |
 | inspector.js | Index des relations de propriétés et inspection des entités |
 | spatial.js | Extraction des relations IFC et rendu de l’arborescence |
 | launch.bat | Serveur HTTP local Windows |
@@ -80,10 +91,18 @@ Dépendances épinglées : Three.js 0.170.0, Web-IFC 0.0.68 (via jsDelivr). Aucu
 - Avec un export Revit contenant des Psets et quantités, comparer les valeurs d’occurrence et de type avec un visualiseur de référence.
 - Fermer la maquette, en ouvrir une autre et vérifier l’absence de données de l’ancien fichier.
 
+## Qualification complémentaire 0.4
+
+- Dans la démo, filtrer IFCWALL puis sélectionner et isoler un mur.
+- Régler l'opacité puis rétablir 100 % ; contrôler la sélection et la désélection.
+- Tester les trois axes de coupe et leur inversion ; sélectionner une surface non masquée.
+- Mesurer deux points et effacer la mesure ; comparer avec une dimension connue du modèle.
+- Réinitialiser les outils et restaurer la maquette complète, puis changer de fichier.
+
 ## Limites
 
-Version 0.3.0 non qualifiée sur de véritables maquettes Revit. Le support IFC2x3 / IFC4 / IFC4x3 dépend des entités et représentations prises en charge par Web-IFC. Le traitement de la géométrie se fait sur le fil principal et peut bloquer temporairement l'interface ; les très grandes maquettes ne sont pas encore optimisées. Les coordonnées sont recentrées pour le rendu. Pas de fédération, de mesures, de coupes ni de validation des Property Sets dans cette version. Les vues prédéfinies utilisent une caméra perspective.
+Version 0.3.0 non qualifiée sur de véritables maquettes Revit. Le support IFC2x3 / IFC4 / IFC4x3 dépend des entités et représentations prises en charge par Web-IFC. Le traitement de la géométrie se fait sur le fil principal et peut bloquer temporairement l'interface ; les très grandes maquettes ne sont pas encore optimisées. Les coordonnées sont recentrées pour le rendu. Pas de fédération, de validation des Property Sets dans cette version. Les vues prédéfinies utilisent une caméra perspective.
 
 ## Suite
 
-- 0.4 : mesures, coupes, filtres et classification.
+- 0.5 : export JSON/CSV et inventaires.
