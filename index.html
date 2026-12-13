@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>IFC Viewer — v0.2.0</title>
+<title>IFC Viewer — v0.3.0</title>
 <link rel="stylesheet" href="./styles.css?v=0.2.0">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","web-ifc":"https://cdn.jsdelivr.net/npm/web-ifc@0.0.68/web-ifc-api.js"}}
 </script>
 </head>
 <body>
-<header><div class="brand"><strong>IFC Viewer</strong><span class="version">v0.2.0</span></div><span class="privacy">Traitement local · Aucun téléversement</span></header>
+<header><div class="brand"><strong>IFC Viewer</strong><span class="version">v0.3.0</span></div><span class="privacy">Traitement local · Aucun téléversement</span></header>
 <main>
 <aside>
 <h2>Maquette</h2>
@@ -30,7 +30,7 @@
 <label class="check"><input type="checkbox" id="axes" checked> Axes XYZ</label>
 <label class="check"><input type="checkbox" id="wire"> Mode filaire</label>
 <h2>Navigation</h2>
-<p>Rotation : clic gauche<br>Déplacement : clic droit<br>Zoom : molette<br>Tactile : un ou deux doigts</p>
+<p>Sélection : clic simple<br>Rotation : glisser avec clic gauche<br>Déplacement : clic droit<br>Zoom : molette<br>Tactile : un ou deux doigts</p>
 <p class="note">Le fichier IFC reste dans votre navigateur. Les bibliothèques sont téléchargées depuis un CDN.</p>
 </aside>
 <section id="viewport" aria-label="Vue 3D">
@@ -40,6 +40,11 @@
 <div id="loading" hidden role="status"><span class="spinner"></span><span id="loadtext">Chargement…</span></div>
 <div id="drop" hidden>Déposer la maquette IFC</div>
 </section>
+<aside id="inspector-panel" aria-label="Inspecteur IFC">
+<h2>Inspecteur IFC</h2>
+<div class="inspector-actions"><button id="clear-selection" disabled>Désélectionner</button><button id="copy-guid" disabled>Copier le GUID</button></div>
+<div id="inspector-content" aria-live="polite"></div>
+</aside>
 </main>
 <footer><span id="status" role="status" aria-live="polite">Initialisation du visualiseur…</span><a href="https://github.com/lmguen26/ifc_viewer" target="_blank" rel="noopener">GitHub</a></footer>
 <script type="module">
