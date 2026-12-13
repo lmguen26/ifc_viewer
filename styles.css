@@ -21,3 +21,5 @@ aside{width:310px}
 #inspector-content dd{font-size:12px;white-space:pre-wrap}
 @media(max-width:1000px) and (min-width:701px){aside{width:240px}#inspector-panel{width:260px}}
 @media(max-width:700px){#inspector-panel{width:100%;max-height:26vh;border-left:0;border-top:1px solid #d8e0e8}aside{max-height:25vh}#viewport{min-height:150px}}
+
+aside select,aside input[type=range]{width:100%;margin:6px 0 10px}aside select{font:inherit;padding:7px;border:1px solid #c7d1df;border-radius:5px;background:white;color:#18283b}#measure-result{font-weight:600;overflow-wrap:anywhere}#opacity-value{float:right}
