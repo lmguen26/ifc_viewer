@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { extractSpatial, demoSpatial, renderSpatial } from './spatial.js?v=0.2.0';
 
 import { createInspector, renderInspector } from './inspector.js?v=0.3.0';
+import { createAnalysis } from './analysis-tools.js?v=0.4.0';
 const $ = id => document.getElementById(id);
 const host = $('canvas'), viewport = $('viewport');
 const scene = new THREE.Scene();
@@ -32,9 +33,15 @@ scene.add(grid, axes);
 let model = null, bounds = null, fullBounds = null, busy = false, apiPromise = null, resetTreeSelection = null;
 let activeIfc=null, inspector=null, selectedId=null;
 const highlighted=new Map();
+const analysis=createAnalysis({scene,renderer,getModel:()=>model,getBounds:()=>fullBounds,getSelected:()=>selectedId,isBusy:()=>busy,onVisibility:()=>{
+ if(!model)return;
+ const box=new THREE.Box3();model.updateMatrixWorld(true);
+ model.traverse(o=>{if(o.isMesh&&o.visible){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}});
+ bounds=box.isEmpty()?fullBounds:box;visibleStats();
+},status});
 const highlightMaterial=new THREE.MeshStandardMaterial({color:0xf59e0b,emissive:0x784400,emissiveIntensity:.35,side:THREE.DoubleSide});
 function deselect(){
-  for(const [mesh,material] of highlighted)mesh.material=material;
+  for(const [mesh,material] of highlighted){mesh.material=material;delete mesh.userData.originalMaterial;}
   highlighted.clear();selectedId=null;
   renderInspector($('inspector-content'),null);
   $('clear-selection').disabled=true;
@@ -48,8 +55,8 @@ function closeIfc(){
 }
 function inspectObject(id,highlight=true){
   deselect();selectedId=id;
-  if(highlight)model?.traverse(o=>{if(o.isMesh&&o.visible&&o.userData.expressID===id){highlighted.set(o,o.material);o.material=highlightMaterial;}});
-  highlightMaterial.wireframe=$('wire').checked;
+  if(highlight)model?.traverse(o=>{if(o.isMesh&&o.visible&&o.userData.expressID===id){highlighted.set(o,o.material);o.userData.originalMaterial=o.material;o.material=highlightMaterial;}});
+  highlightMaterial.wireframe=$('wire').checked;analysis.appearance();
   let data;
   try{
     if(inspector&&Number.isInteger(id)&&id>0)data=inspector.read(id);
@@ -72,7 +79,8 @@ renderer.domElement.addEventListener('pointerup',e=>{
   const rect=renderer.domElement.getBoundingClientRect();
   pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);
   model.updateMatrixWorld(true);camera.updateMatrixWorld(true);raycaster.setFromCamera(pointer,camera);
-  const hit=raycaster.intersectObjects(model.children,true).find(h=>h.object.isMesh&&h.object.visible);
+  const hit=raycaster.intersectObjects(model.children,true).find(h=>h.object.isMesh&&h.object.visible&&analysis.acceptHit(h));
+  if(analysis.pick(hit))return;
   if(hit)inspectObject(hit.object.userData.expressID);else deselect();
 });
 $('clear-selection').addEventListener('click',deselect);
@@ -137,18 +145,7 @@ function selectSpatial(node){
     $('spatial-selection').textContent=node.name+' : aucune géométrie rattachée.';
     return false;
   }
-  const box=new THREE.Box3();
-  model.updateMatrixWorld(true);
-  model.traverse(o=>{
-    if(!o.isMesh)return;
-    o.visible=node.ids.has(o.userData.expressID);
-    if(o.visible){
-      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
-      box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
-    }
-  });
-  if(!box.isEmpty()){bounds=box;fit();}
-  visibleStats();
+  analysis.setScope(node.ids);fit();
   $('spatial-selection').textContent=node.type+' : '+node.name+' · '+number(node.ids.size)+' objets';
   if(Number.isInteger(node.id))inspectObject(node.id,false);
   return true;
@@ -156,7 +153,7 @@ function selectSpatial(node){
 function showAll(){
   if(!model||busy)return;
   deselect();
-  model.traverse(o=>{if(o.isMesh)o.visible=true;});
+  analysis.showAll();
   bounds=fullBounds;visibleStats();resetTreeSelection?.();
   $('spatial-selection').textContent='Maquette complète';fit();
 }
@@ -172,8 +169,9 @@ function installSpatial(data){
 $('show-all').addEventListener('click',showAll);
 function clear(){
   closeIfc();
+  analysis.reset();
   dispose(model);
-  model=null; bounds=null; fullBounds=null; resetSpatial();
+  model=null; bounds=null; fullBounds=null; resetSpatial();analysis.install();
   showInfo();
   $('welcome').hidden=false;
   $('clear').disabled=true;
@@ -234,6 +232,7 @@ function install(group,info){
   $('welcome').hidden=true;
   $('clear').disabled=false;
   wire();
+  analysis.install();
   fit('iso');
 }
 async function getApi(){
@@ -267,7 +266,9 @@ async function loadFile(file){
     const schema=api.GetModelSchema(id);
     $('loadtext').textContent='Construction de la géométrie 3D…';
     await nextPaint();
+    const classCache=new Map();
     api.StreamAllMeshes(id,flat=>{
+      if(!classCache.has(flat.expressID)){try{classCache.set(flat.expressID,api.GetNameFromTypeCode(api.GetLineType(id,flat.expressID))||'Inconnue');}catch{classCache.set(flat.expressID,'Inconnue');}}
       for(let i=0;i<flat.geometries.size();i++){
         const placed=flat.geometries.get(i);
         let geometry=geometries.get(placed.geometryExpressID);
@@ -301,7 +302,7 @@ async function loadFile(file){
         const mesh=new THREE.Mesh(geometry,material);
         mesh.matrix.fromArray(placed.flatTransformation);
         mesh.matrixAutoUpdate=false;
-        mesh.userData.expressID=flat.expressID;
+        mesh.userData.expressID=flat.expressID;mesh.userData.ifcClass=classCache.get(flat.expressID);
         group.add(mesh);
         ids.add(flat.expressID);
         triangles+=geometry.index.count/3;
@@ -339,7 +340,7 @@ function demo(){
   function box(w,h,d,x,y,z,color){
     const geo=new THREE.BoxGeometry(w,h,d);
     const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,roughness:.85}));
-    mesh.position.set(x,y,z);mesh.userData.expressID=nextId++;floors[floor].push(mesh.userData.expressID);g.add(mesh);
+    mesh.position.set(x,y,z);mesh.userData.expressID=nextId++;mesh.userData.ifcClass=h<=.3?'IFCSLAB':w<=.35&&d<=.35?'IFCCOLUMN':'IFCWALL';floors[floor].push(mesh.userData.expressID);g.add(mesh);
     triangles+=geo.index.count/3;
   }
   box(12,.3,8,0,.15,0,0xa6b2be);
