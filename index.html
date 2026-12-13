@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>IFC Viewer — v0.3.0</title>
+<title>IFC Viewer — v0.4.0</title>
 <link rel="stylesheet" href="./styles.css?v=0.2.0">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","web-ifc":"https://cdn.jsdelivr.net/npm/web-ifc@0.0.68/web-ifc-api.js"}}
 </script>
 </head>
 <body>
-<header><div class="brand"><strong>IFC Viewer</strong><span class="version">v0.3.0</span></div><span class="privacy">Traitement local · Aucun téléversement</span></header>
+<header><div class="brand"><strong>IFC Viewer</strong><span class="version">v0.4.0</span></div><span class="privacy">Traitement local · Aucun téléversement</span></header>
 <main>
 <aside>
 <h2>Maquette</h2>
@@ -25,6 +25,21 @@
 <div id="spatial-tree" aria-label="Structure spatiale IFC"></div>
 <button id="show-all" disabled>Afficher toute la maquette</button>
 <p id="spatial-selection" aria-live="polite">Aucune sélection</p>
+<h2>Analyse de la maquette</h2>
+<label for="class-filter">Classe IFC</label><select id="class-filter"><option value="">Toutes les classes</option></select>
+<button id="isolate-object">Isoler l'objet sélectionné</button>
+<button id="reset-analysis">Réinitialiser les outils</button>
+<label for="opacity">Opacité <span id="opacity-value">100 %</span></label>
+<input id="opacity" type="range" min="10" max="100" value="100">
+<h2>Plan de coupe</h2>
+<label class="check"><input type="checkbox" id="section-enabled"> Activer la coupe</label>
+<label for="section-axis">Axe du plan</label><select id="section-axis"><option value="y">Y — horizontal</option><option value="x">X — vertical</option><option value="z">Z — vertical</option></select>
+<label for="section-position">Position du plan (0–100 %)</label><input id="section-position" type="range" min="0" max="100" value="50">
+<label class="check"><input type="checkbox" id="section-flip"> Inverser la coupe</label>
+<h2>Mesures 3D</h2>
+<label class="check"><input type="checkbox" id="measure-mode"> Mesurer entre deux points</label>
+<p id="measure-result" aria-live="polite">Sélectionnez deux points.</p>
+<button id="clear-measure">Effacer la mesure</button>
 <h2>Affichage</h2>
 <label class="check"><input type="checkbox" id="grid" checked> Grille</label>
 <label class="check"><input type="checkbox" id="axes" checked> Axes XYZ</label>
