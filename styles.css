@@ -10,3 +10,14 @@ aside{width:310px}
 .tree-select[aria-pressed=true]{background:#dcecf6;box-shadow:inset 3px 0 #125b83}
 #spatial-summary,#spatial-selection{font-size:12px;margin:6px 0}
 @media(max-width:700px){aside{width:100%}#spatial-tree{max-height:25vh}}
+
+#inspector-panel{width:320px;border-left:1px solid #d8e0e8;border-right:0}
+.inspector-actions{display:flex;gap:6px}
+.inspector-actions button{font-size:11px;flex:1}
+#inspector-content{overflow-wrap:anywhere}
+#inspector-content details{border-top:1px solid #d8e0e8;padding:10px 0}
+#inspector-content summary{cursor:pointer;font-weight:600;font-size:12px}
+#inspector-content .property-list{margin:8px 0}
+#inspector-content dd{font-size:12px;white-space:pre-wrap}
+@media(max-width:1000px) and (min-width:701px){aside{width:240px}#inspector-panel{width:260px}}
+@media(max-width:700px){#inspector-panel{width:100%;max-height:26vh;border-left:0;border-top:1px solid #d8e0e8}aside{max-height:25vh}#viewport{min-height:150px}}
